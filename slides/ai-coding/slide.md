@@ -420,13 +420,13 @@ time.sleep(1)    # 禮貌間隔
 
 ---
 
-### HW09 PTT 電影版問答聊天機器人
+### HW09 PTT 電影版問答
 
-- **題目名稱**：串接 Gemini API 的 PTT 電影版問答聊天室
-- **任務情境**：爬取 PTT 電影版文章，但要自己翻表格找答案很花時間；請用 Gradio 聊天視窗，讓使用者直接提問，由 Gemini 根據爬取內容回答
+- **題目名稱**：串接 Gemini API 的 PTT 電影版問答
+- **任務情境**：爬取 PTT 電影版文章，但要自己翻表格找答案很花時間；請用 Gradio 做一個文字輸入欄位，讓使用者輸入一個問題，按下送出後由 Gemini 根據爬取內容回答
 - **可使用的資料**：HW08 爬取的文章
-- **範圍限制**：使用 Gemini API 與 Gradio `ChatInterface`；回答須依據爬取內容，內容中找不到時要明確告知，不可自行編造；不需重新爬取
-- **注意事項**：API Key 不可寫死在程式或上傳公開；用 Colab Secrets 或環境變數管理；注意 API 使用額度；注意使用的模型
+- **範圍限制**：使用 Gemini API 與 Gradio `Interface`（一個文字輸入、一個 Markdown 輸出）；單次問答即可，不需記住對話紀錄；回答須依據爬取內容，內容中找不到時要明確告知，不可自行編造；不需重新爬取
+- **注意事項**：API Key 不可寫死在程式或上傳公開；用 Colab Secrets 或環境變數管理；注意 API 使用額度；注意使用的模型：gemini-3.5-flash-lite
 
 ---
 
@@ -444,17 +444,75 @@ time.sleep(1)    # 禮貌間隔
 
 ---
 
+###  Gemini Decision 1 的介接方式
+
+```python
+import requests
+
+def gemini_decision(api_key: str, input_text: str, questions: dict) -> dict:
+    """呼叫 Gemini Decision 1 API 進行分類、是非機率或評分決策"""
+    res = requests.post(
+        "https://generativelanguage.googleapis.com/v1beta/decisions",
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        json={"model": "gemini-decision-1", "input": input_text, "questions": questions,},
+        timeout=30,
+    )
+    res.raise_for_status()
+    return res.json()["answers"]
+
+# --- 呼叫與三種題型 Schema 範例 ---
+answers = gemini_decision(
+    api_key="YOUR_API_KEY",
+    input_text="今天天氣很晴朗，適合去哪裡運動？",
+    questions={
+        # 1. 單選題 (回傳 choice 與 confidence)
+        "sport": {
+            "type": "choice",
+            "instructions": "選擇最適合的活動",
+            "criteria": {"室內攀岩": "雨天適合", "戶外慢跑": "晴天適合", "睡覺": None},
+        },
+        # 2. 是非機率題 (回傳 0~1 的 noul 機率值)
+        "is_outdoor": {
+            "type": "noul",
+            "instructions": "是否適合戶外活動？",
+        },
+        # 3. 連續評分題 (依 criteria 順序對應 0, 1, 2... 分，回傳加權 score)
+        "intensity": {
+            "type": "score",
+            "instructions": "評估體力消耗程度",
+            "criteria": ["靜態休息", "輕度運動", "高強度運動"],
+        },
+    },
+)
+```
+
+---
+
 ### HW10 PTT 電影版文章情感分析
 
 - **題目名稱**：PTT 電影版文章情感分析
 - **任務情境**：想知道大家對最近電影的評價是好是壞，但逐篇閱讀很花時間；請用 Gemini 判斷每篇文章的情感，整理成表格與統計圖
 - **可使用的資料**：HW08 爬取的文章結果（標題、內文）；使用 Gemini API（可選用 `gemini-decision-1`）
-- **範圍限制**：每篇判斷為「正面／中立／負面」；輸出欄位：標題、情感、理由或機率；最多 20 篇；不需重新爬取
+- **範圍限制**：每篇判斷為「正面／中立／負面」；輸出欄位：標題、情感、理由或機率；不需重新爬取
 - **注意事項**：API Key 不可寫死在程式或上傳公開；請人工抽查至少 5 篇，比較模型判斷與自己的判斷，並說明不一致的原因（例如反諷、劇透、純討論無評價）
 
+---
 
+### 統計圖的中文變成亂碼？
 
+```python
+!apt-get -qq install -y fonts-noto-cjk
 
+import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+
+font_path = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+fm.fontManager.addfont(font_path)
+prop = fm.FontProperties(fname=font_path)
+
+plt.rcParams['font.sans-serif'] = [prop.get_name()]
+plt.rcParams['axes.unicode_minus'] = False
+```
 
 
 
