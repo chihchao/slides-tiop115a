@@ -70,7 +70,7 @@ style: |
 
 </div>
 
-![bg right:50%](images/data-science-skills-venn.svg)
+![bg right:50%](assets/data-science-skills-venn.svg)
 
 ---
 
@@ -121,7 +121,7 @@ section p { text-align: center; font-size: 0.8em; }
 
 ### 資料分析的五大步驟
 
-![分析流程 w:1200](images/data-science-workflow.svg)
+![分析流程 w:1200](assets/data-science-workflow.svg)
 
 每個步驟皆有對應的 Python 工具，且步驟之間常需**反覆迭代**，而非單向線性流程。
 
